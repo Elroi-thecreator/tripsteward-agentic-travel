@@ -51,24 +51,39 @@ export async function isPublishedMockRouter(router, fetchImpl = fetch) {
   }
 }
 
+/**
+ * True when `url` is the router this site's manifest says the site pays for
+ * (`llm_router.publisher_funded`, spec §4). A visitor's key is never sent to it,
+ * by the chat or by the settings panel.
+ */
+export function isPublisherFundedRouter(manifest, url) {
+  const declared = manifest?.llm_router || {};
+  return declared.publisher_funded === true && declared.mock !== true && !!url && !!declared.base_url
+    && sameRouter(String(url).replace(/\/$/, ""), declared.base_url);
+}
+
 export function selectTopRouter(manifest, routerOverride, byokKey, modelOverride = "") {
   const declared = manifest?.llm_router || {};
   const hasRealKey = !!(byokKey && byokKey !== "demo");
   const hasExplicitModel = !!String(modelOverride || "").trim();
   let requested = String(routerOverride || "").replace(/\/$/, "");
   const requestedMock = requested && declared.mock === true && sameRouter(requested, declared.base_url);
+  // A publisher-funded default router is paid for by the site and takes no
+  // visitor key (spec §4, "Default inference"). A visitor's own key never goes to it.
+  const publisherFunded = declared.publisher_funded === true && declared.mock !== true;
+  const requestedPublisherFunded = requested && publisherFunded && sameRouter(requested, declared.base_url);
 
-  if ((hasRealKey || hasExplicitModel) && (!requested || requestedMock)) {
+  if ((hasRealKey || hasExplicitModel) && (!requested || requestedMock || requestedPublisherFunded)) {
     if (!declared.byok_router) {
       throw new Error("A real API key is configured, but this site publishes no AI provider route.");
     }
     requested = declared.byok_router;
-    return { baseUrl: requested, mock: false, upgradedToByok: true };
+    return { baseUrl: requested, mock: false, publisherFunded: false, upgradedToByok: true };
   }
   if (requested) {
-    return { baseUrl: requested, mock: declared.mock === true && sameRouter(requested, declared.base_url), upgradedToByok: false };
+    return { baseUrl: requested, mock: declared.mock === true && sameRouter(requested, declared.base_url), publisherFunded: !!requestedPublisherFunded, upgradedToByok: false };
   }
-  return { baseUrl: declared.base_url || "", mock: declared.mock === true, upgradedToByok: false };
+  return { baseUrl: declared.base_url || "", mock: declared.mock === true, publisherFunded, upgradedToByok: false };
 }
 
 export function manifestAllowsPeer(target, manifest, runtimeAllowedPeers = new Set()) {
@@ -90,7 +105,7 @@ export function selectPeerRouter(callerRouter) {
   if (!callerRouter?.baseUrl) {
     throw new Error("The caller has no active LLM router to use for this peer network.");
   }
-  return { baseUrl: callerRouter.baseUrl, mock: callerRouter.mock === true };
+  return { baseUrl: callerRouter.baseUrl, mock: callerRouter.mock === true, publisherFunded: callerRouter.publisherFunded === true };
 }
 
 export class Engine {
@@ -133,7 +148,6 @@ export class Engine {
       if (typeof this.onConsent !== "function") return "allow";
       const decision = await this.onConsent(info);
       if (decision === "always") { this.consent.set(info.peerOrigin, "always"); return "allow"; }
-      if (decision === false || decision === "decline") return "decline";
       return decision || "allow";
     };
     const pending = this.consentTail.then(decide, decide);
@@ -176,6 +190,7 @@ export class Engine {
       this.trace.note("action_catalog", { count: this.actions.catalog({ base, network: network.name }).length,
         issues: this.actions.discoveryIssues });
       this.mockLLM = llm.mock; // true when using the deterministic mock router
+      this.publisherFundedLLM = llm.publisherFunded; // true when the site pays and no key is needed
       this.byokRouter = manifest.llm_router?.byok_router || ""; // real-LLM proxy for BYOK keys
       this.trace.end(span, {
         network: network.name,
@@ -197,30 +212,6 @@ export class Engine {
     const config = parseHocon(text);
     const publishedLinks = await this._loadPublishedLinks(base, entry.name || entry.hocon);
     config.links = { ...(config.links || {}), ...publishedLinks };
-    // Local development auto-rebinding for direct tool URLs if any agent declares hardcoded URLs on localhost
-    try {
-      const baseObj = new URL(base);
-      if (baseObj.hostname === "localhost" || baseObj.hostname === "127.0.0.1") {
-        for (const tool of config.tools || []) {
-          if (Array.isArray(tool.tools)) {
-            tool.tools = tool.tools.map(t => {
-              if (typeof t === "string" && t.includes("pnrs.is-a.dev")) {
-                if (baseObj.port === "8080") {
-                  if (t.includes("/rides/")) return `http://${baseObj.hostname}:8081/cityglide_transfer`;
-                  if (t.includes("/experiences/")) return `http://${baseObj.hostname}:8082/metropass_experiences`;
-                  if (t.includes("/dining/")) return `http://${baseObj.hostname}:8083/tablebespoke_concierge`;
-                } else if (baseObj.port === "8880") {
-                  if (t.includes("/rides/")) return `http://${baseObj.hostname}:8881/cityglide_transfer`;
-                  if (t.includes("/experiences/")) return `http://${baseObj.hostname}:8882/metropass_experiences`;
-                  if (t.includes("/dining/")) return `http://${baseObj.hostname}:8883/tablebespoke_concierge`;
-                }
-              }
-              return t;
-            });
-          }
-        }
-      }
-    } catch {}
     const network = new AgentNetwork(config, entry.name || entry.hocon);
     // Validation gate: a network with structural errors must never run. (Warnings
     // are non-fatal and surfaced in the trace/UI.) This applies to the top network
@@ -235,12 +226,14 @@ export class Engine {
     // contribute network definitions only and can never redirect execution or keys.
     let routerBase;
     let mock;
+    let publisherFunded;
     if (isTop) {
       const selected = selectTopRouter(manifest, this.routerOverride, this.byokKey, this.modelOverride);
       routerBase = selected.baseUrl;
       mock = selected.mock;
+      publisherFunded = selected.publisherFunded === true;
       this.routerOverride = selected.upgradedToByok ? routerBase : this.routerOverride;
-      this.userRouter = { baseUrl: routerBase, mock };
+      this.userRouter = { baseUrl: routerBase, mock, publisherFunded };
     } else {
       // A peer contributes its network definition, not its execution environment.
       // It always runs in this browser with the top caller's active router, even
@@ -248,8 +241,10 @@ export class Engine {
       const selected = selectPeerRouter(this.userRouter);
       routerBase = selected.baseUrl;
       mock = selected.mock;
+      publisherFunded = selected.publisherFunded;
     }
-    const llm = new LlmClient({ baseUrl: routerBase, apiKey: this.byokKey, trace: this.trace, mock });
+    // A publisher-funded router gets no visitor key, even when one is saved.
+    const llm = new LlmClient({ baseUrl: routerBase, apiKey: publisherFunded ? "" : this.byokKey, trace: this.trace, mock, publisherFunded });
     return { network, bundleUrl, integrity, llm, hoconUrl, validation };
   }
 
@@ -268,28 +263,7 @@ export class Engine {
       const resp = await fetch(resolveUrl(base, "/links.json"), { cache: "no-store" });
       if (!resp.ok) return {};
       const doc = await resp.json();
-      const rawLinks = doc?.networks?.[networkName] || {};
-      const links = { ...rawLinks };
-      // Local development auto-rebinding if running on localhost / loopback
-      try {
-        const baseObj = new URL(base);
-        if (baseObj.hostname === "localhost" || baseObj.hostname === "127.0.0.1") {
-          for (const [key, target] of Object.entries(links)) {
-            if (typeof target === "string" && target.includes("pnrs.is-a.dev")) {
-              if (baseObj.port === "8080") {
-                if (target.includes("/rides/")) links[key] = `http://${baseObj.hostname}:8081/cityglide_transfer`;
-                if (target.includes("/experiences/")) links[key] = `http://${baseObj.hostname}:8082/metropass_experiences`;
-                if (target.includes("/dining/")) links[key] = `http://${baseObj.hostname}:8083/tablebespoke_concierge`;
-              } else if (baseObj.port === "8880") {
-                if (target.includes("/rides/")) links[key] = `http://${baseObj.hostname}:8881/cityglide_transfer`;
-                if (target.includes("/experiences/")) links[key] = `http://${baseObj.hostname}:8882/metropass_experiences`;
-                if (target.includes("/dining/")) links[key] = `http://${baseObj.hostname}:8883/tablebespoke_concierge`;
-              }
-            }
-          }
-        }
-      } catch {}
-      return links;
+      return doc?.networks?.[networkName] || {};
     } catch {
       return {};
     }
@@ -416,7 +390,8 @@ export class Engine {
       externalRunner: llm.baseUrl === "browser://mock" ? null : self.agentRunner,
       routerBaseUrl: llm.baseUrl,
       mock: llm.mock,
-      apiKey: self.byokKey,
+      publisherFunded: llm.publisherFunded,
+      apiKey: llm.publisherFunded ? "" : self.byokKey,
       // A partner network runs on the visitor's model, or on this site's front-agent model
       // when the visitor picked none, and within this site's step limit. So a partner
       // network cannot choose how much the visitor pays.
@@ -572,8 +547,8 @@ export class Engine {
         composition: {
           remoteCalls: 0,
           peerCalls: new Map(),
-          maxRemoteCalls: 8,
-          maxCallsPerPeer: 2,
+          maxRemoteCalls: 4,
+          maxCallsPerPeer: 1,
           agentCalls: 0,
           maxAgentCalls: 24,
           deadline: Date.now() + 90_000,

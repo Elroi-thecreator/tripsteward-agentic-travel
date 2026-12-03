@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "cityglide_transfer"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
