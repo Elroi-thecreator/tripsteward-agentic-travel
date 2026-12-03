@@ -6,7 +6,7 @@ type: "development"
 title: "In-Browser Runtime, Site Actions & Otari BYOK Standards"
 domain: "development"
 status: "APPROVED"
-version: "1.4.0"
+version: "1.5.0"
 ---
 
 ## Rule
@@ -23,6 +23,7 @@ All code in this project must adhere to the standard Open Agentic Web implementa
    - Hub networks implement a 3-agent hierarchy (`travel_concierge` orchestrator, `itinerary_conflict_auditor` internal critic, `schedule_and_budget_solver` constraint solver) with registered action `solve_itinerary_constraints`.
    - Action review hooks (`reviewAction`) receive an array of action items (`items`); handlers must inspect `items[0]?.action` or `items[0]?.name`.
    - Action bridge handshakes must support both explicit `{ type: "connected" }` signals and proactive catalog pings (`{ id: 0, type: "catalog" }`) to ensure zero-timeout interoperability across both `open-agentic-web` and `nsdeploy` starter runtimes.
+   - Peer provider nodes (`cityglide-node`, `metropass-node`) expose `bridge/agent-manifest.json` and `bridge/bridge-actions.js` for cross-origin bridge discovery, while `tripsteward-hub` keeps traveler preferences and local bookings page-scoped (`availability: "page"`).
 3. **Cryptographic Action Receipts & Public Verification Keys**:
    - Provider nodes sign irreversible booking actions (rooms, transfers, passes) using native WebCrypto ECDSA P-256 (`crypto.subtle` with `SHA-256` / `ES256`).
    - Signing private keys are never committed in plaintext in client scripts; they are managed server-side via `POST /api/sign-receipt` or generated ephemerally in browser RAM.

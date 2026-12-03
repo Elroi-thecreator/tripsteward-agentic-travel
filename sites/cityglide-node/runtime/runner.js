@@ -44,19 +44,7 @@ export function requiresThirdPartyApproval(ref, baseOrigin) {
     const base = new URL(baseOrigin);
     const target = new URL(raw, base);
     const externalMcpProxy = /^\/ext-mcp(?:\/|$)/i.test(target.pathname);
-    if (externalMcpProxy) return true;
-    if (target.origin !== base.origin) return true;
-
-    // Subpath deployment cross-node isolation:
-    // When multiple federated agent nodes live on the same origin (e.g. /tripsteward/, /rides/, /experiences/),
-    // detect cross-node boundary and require third-party approval.
-    const baseSegment = base.pathname.split("/").filter(Boolean)[0] || "";
-    const targetSegment = target.pathname.split("/").filter(Boolean)[0] || "";
-    if (baseSegment && targetSegment && baseSegment !== targetSegment) {
-      return true;
-    }
-
-    return false;
+    return externalMcpProxy || target.origin !== base.origin;
   } catch {
     // Invalid or opaque destinations must never bypass the consent boundary.
     return true;
@@ -160,7 +148,7 @@ export function websiteToolRefusal(ctx, action) {
     if (action.availability !== "bridge") return "a partner network gets only actions its bridge shares";
     return "";
   }
-  if (action.availability !== "local-only" && action.availability !== "bridge") return "not a local-only action";
+  if (action.availability !== "local-only") return "not a local-only action";
   if (action.effect === "irreversible" && typeof ctx.confirmWebsiteActions !== "function") {
     return "irreversible, and the page has no confirmation dialog";
   }
