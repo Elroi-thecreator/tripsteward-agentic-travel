@@ -4,7 +4,16 @@
     "tripsteward_concierge": {
       "cityglide": "https://pnrs.is-a.dev/rides/cityglide_transfer",
       "metropass": "https://pnrs.is-a.dev/experiences/metropass_experiences",
-      "tablebespoke": "https://pnrs.is-a.dev/dining/tablebespoke_concierge"
+      "tablebespoke": "https://pnrs.is-a.dev/dining/tablebespoke_concierge",
+      "alpinetrail": "https://pnrs.is-a.dev/alpine/alpinetrail_guide",
+      "luggagefly": "https://pnrs.is-a.dev/luggage/luggagefly_courier",
+      "travelshield": "https://pnrs.is-a.dev/insurance/travelshield_underwriter",
+      "flightrights": "https://flightrights-desk.bedir-ai.workers.dev/flightrights_desk",
+      "agent_customs": "https://montbaga.github.io/agent-customs/agent_customs",
+      "agent_atlas": "https://agent-atlas-phi.vercel.app/agent_atlas",
+      "lingo_bridge": "https://lingo-bridge-271272218381.us-central1.run.app/lingo_bridge",
+      "hitokoto": "https://promptbiblejp.github.io/hitokoto/hitokoto",
+      "allergylens": "https://ashurahen123.github.io/allergylens-desk/allergylens_desk"
     }
   }
 }

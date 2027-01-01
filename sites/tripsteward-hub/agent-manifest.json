@@ -5,18 +5,21 @@
       "name": "tripsteward_concierge",
       "front_man": "travel_concierge",
       "hocon": "./tripsteward_concierge.network.json",
-      "description": "Autonomous hospitality and travel concierge. Discovers room options, coordinates airport transfers, and books cultural experience passes across peer agentic websites on your behalf.",
+      "description": "Autonomous hospitality and travel concierge. Discovers room options, coordinates airport transfers, books cultural experience passes, and federates with vetted specialist agents (flight rights, network inspection, agent discovery, translation, dining allergen safety) across the Open Agentic Web on your behalf.",
       "tags": [
         "open-agentic-web",
         "travel-ai",
         "autonomous-booking",
         "concierge",
-        "byok"
+        "byok",
+        "federated-agents"
       ],
       "sample_queries": [
         "Book a 2-night stay in San Francisco under $200/night with an airport pickup when my flight arrives at 4:30 PM.",
         "Check room availability at HarborView and find a sunset sailing tour for Saturday evening.",
-        "Coordinate a complete travel itinerary with hotel, chauffeur transfer, and city experience passes."
+        "Coordinate a complete travel itinerary with hotel, chauffeur transfer, and city experience passes.",
+        "My flight to Europe was delayed 4 hours—ask FlightRights Desk what EU261 compensation I may be owed.",
+        "Ask Agent Customs to inspect an external agent network before I link it, or ask Agent Atlas to find specialist travel nodes."
       ]
     }
   ],
@@ -27,6 +30,12 @@
   },
   "allowed_peers": [
     "https://pnrs.is-a.dev",
+    "https://flightrights-desk.bedir-ai.workers.dev",
+    "https://montbaga.github.io",
+    "https://agent-atlas-phi.vercel.app",
+    "https://lingo-bridge-271272218381.us-central1.run.app",
+    "https://promptbiblejp.github.io",
+    "https://ashurahen123.github.io",
     "http://localhost:8081",
     "http://localhost:8082",
     "http://127.0.0.1:8081",
@@ -37,7 +46,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Federates booking queries with approved ground transport and experience provider nodes after visitor approval."
+    "note": "Calls only approved peer networks in allowed_peers—including TripSteward specialist nodes and vetted Open Agentic Web community partners (FlightRights Desk, Agent Customs, Agent Atlas, Lingo Bridge, Hitokoto, AllergyLens Desk)—strictly after explicit visitor consent (onConsent)."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -66,12 +75,42 @@
       {
         "network": "cityglide_transfer",
         "front_man": "transfer_dispatcher",
-        "origin": "http://localhost:8081"
+        "origin": "https://pnrs.is-a.dev"
       },
       {
         "network": "metropass_experiences",
         "front_man": "experience_curator",
-        "origin": "http://localhost:8082"
+        "origin": "https://pnrs.is-a.dev"
+      },
+      {
+        "network": "flightrights_desk",
+        "front_man": "passenger_advocate",
+        "origin": "https://flightrights-desk.bedir-ai.workers.dev"
+      },
+      {
+        "network": "agent_customs",
+        "front_man": "customs_officer",
+        "origin": "https://montbaga.github.io"
+      },
+      {
+        "network": "agent_atlas",
+        "front_man": "atlas_guide",
+        "origin": "https://agent-atlas-phi.vercel.app"
+      },
+      {
+        "network": "lingo_bridge",
+        "front_man": "lingo_bridge",
+        "origin": "https://lingo-bridge-271272218381.us-central1.run.app"
+      },
+      {
+        "network": "hitokoto",
+        "front_man": "hitokoto_tutor",
+        "origin": "https://promptbiblejp.github.io"
+      },
+      {
+        "network": "allergylens_desk",
+        "front_man": "allergylens_assistant",
+        "origin": "https://ashurahen123.github.io"
       }
     ],
     "link_updates": {

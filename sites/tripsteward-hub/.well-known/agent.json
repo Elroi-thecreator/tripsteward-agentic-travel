@@ -1,7 +1,7 @@
 {
   "$schema": "https://schemas.agent2agent.org/v1/agent-card.json",
   "name": "HarborView Hotel & TripSteward Concierge",
-  "description": "",
+  "description": "Autonomous hospitality and travel concierge. Discovers room options, coordinates airport transfers, books cultural experience passes, and federates with vetted specialist agents (flight rights, network inspection, agent discovery, translation, dining allergen safety) across the Open Agentic Web on your behalf.",
   "url": "https://pnrs.is-a.dev/tripsteward",
   "version": "0.3.0",
   "provider": {

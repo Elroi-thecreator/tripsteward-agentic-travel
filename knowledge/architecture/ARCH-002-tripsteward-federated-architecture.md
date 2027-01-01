@@ -6,7 +6,7 @@ type: "architecture"
 title: "TripSteward Autonomous Federated Travel & Cross-Site Booking Architecture"
 domain: "architecture"
 status: "APPROVED"
-version: "1.2.0"
+version: "1.3.0"
 ---
 
 ## Rule
@@ -16,7 +16,7 @@ TripSteward implements an autonomous, cross-site federated booking and travel or
    - Operates as the traveler's sovereign intake, trip canvas, and dynamic multi-agent orchestrator running 100% in-browser.
    - Hosts the `tripsteward_concierge` (Chief Travel Orchestrator Agent `travel_concierge`) coordinating boutique hotel holds, flight-synchronized airport chauffeur transfers, and city activity ticketing.
    - Dynamic On-the-Fly Agent Discovery & Mounting: Exposes `website_discover_agent_nodes` (searchable 4-specialist directory across dining, adventures, baggage logistics, insurance: TableBespoke, AlpineTrail, LuggageFly, TravelShield) and `website_register_agent_node` to mount arbitrary third-party Agentic Web nodes on the fly with async network manifest verification.
-   - Resolves peer specialist networks dynamically via `links.json` (`cityglide` and `metropass`) with interactive human consent approval (`onConsent`).
+   - Resolves peer specialist networks dynamically via `links.json` (`cityglide`, `metropass`, `tablebespoke`, `alpinetrail`, `luggagefly`, `travelshield`) AND 6 vetted cross-team Open Agentic Web community peers (`flightrights`, `agent_customs`, `agent_atlas`, `lingo_bridge`, `hitokoto`, `allergylens`), declared in `allowed_peers`, `linking.imports`, and `link_slots` with `peer_policy.mode: "closed"` and interactive human consent approval (`onConsent`).
    - Replaced static preloaded records with a dynamic Journey Canvas where travelers configure custom destinations, dates, flight tracking telemetry, room tiers, and budget goals.
    - Dynamic Provider Cards & Receipt Synchronization: Dynamically mounts connected external specialist nodes into `#dynamic-provider-cards-container` and adds confirmed direct bookings to `#receipt-extra-items` on the Master Travel Pass.
    - Synthesizes all confirmed bookings into a single, unified Master Digital Travel Pass with verified programmatic provider totals and direct savings.
